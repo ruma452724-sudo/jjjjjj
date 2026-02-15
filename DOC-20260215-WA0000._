@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Multi Sender (CELO) - FAST</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+<style>
+    :root {
+        --primary: #6366f1;
+        --primary-dark: #4f46e5;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --bg: #f3f4f6;
+        --card: #ffffff;
+        --text: #1f2937;
+        --text-light: #6b7280;
+        --border: #e5e7eb;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+    
+    body {
+        font-family: 'Inter', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 20px;
+        line-height: 1.5;
+    }
+
+    .container {
+        max-width: 600px;
+        margin: 0 auto;
+        background: var(--card);
+        border-radius: 20px;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        border: 1px solid var(--border);
+    }
+
+    /* Header */
+    .header {
+        padding: 30px 24px;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+    }
+    .title {
+        font-size: 26px;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 8px;
+    }
+    .subtitle { color: var(--text-light); font-size: 14px; }
+
+    /* Alerts */
+    .alert {
+        margin: 20px 24px;
+        padding: 16px;
+        border-radius: 12px;
+        font-size: 14px;
+        display: flex;
+        align-items: start;
+        gap: 12px;
+    }
+    .alert-security { background: #fffbeb; border-left: 4px solid var(--warning); color: #92400e; }
+    .alert-setup { background: #eff6ff; border-left: 4px solid #3b82f6; color: #1e40af; }
+    .alert a { color: inherit; font-weight: 600; text-decoration: underline; }
+
+    /* Form Section */
+    .form-section { padding: 0 24px 24px; }
+    
+    .form-group { margin-bottom: 20px; }
+    .form-label {
+        display: block;
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 8px;
+        color: var(--text);
+    }
+    
+    input, textarea, select {
+        width: 100%;
+        padding: 12px 16px;
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        font-size: 14px;
+        transition: all 0.2s;
+        background: #fafafa;
+    }
+    input:focus, textarea:focus, select:focus {
+        border-color: var(--primary);
+        background: white;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+    textarea { min-height: 120px; font-family: 'Courier New', monospace; resize: vertical; }
+
+    .input-row { display: flex; gap: 10px; align-items: center; }
+    .balance-badge {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--success);
+        background: #d1fae5;
+        padding: 4px 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+
+    /* Buttons */
+    .btn {
+        padding: 12px 20px;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; width: 100%; margin-top: 10px; padding: 14px; font-size: 16px; }
+    .btn-secondary { background: #e5e7eb; color: var(--text); }
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+    
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+
+    /* Stats & Logs */
+    .stats-container {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+    .stat-card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+    }
+    .stat-val { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .stat-label { font-size: 11px; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; }
+    .c-blue { color: #3b82f6; }
+    .c-green { color: var(--success); }
+    .c-red { color: var(--danger); }
+
+    .log-box {
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 15px;
+        max-height: 200px;
+        overflow-y: auto;
+        font-family: monospace;
+        font-size: 12px;
+    }
+    .log-item {
+        padding: 6px 0;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-success { color: var(--success); }
+    .log-fail { color: var(--danger); }
+
+    /* Contact */
+    .contact-card {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        margin: 24px;
+        padding: 24px;
+        border-radius: 16px;
+    }
+    .contact-title { font-size: 18px; font-weight: 700; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+    .contact-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+    .contact-val { font-weight: 500; opacity: 0.9; }
+
+    /* Loading Overlay */
+    .overlay {
+        position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: flex; align-items: center; justify-content: center;
+        z-index: 100;
+        backdrop-filter: blur(3px);
+    }
+    .spinner {
+        width: 40px; height: 40px;
+        border: 4px solid rgba(255,255,255,0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden { display: none !important; }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+        body { padding: 10px; }
+        .header { padding: 20px 16px; }
+        .form-section { padding: 0 16px 16px; }
+        .alert { margin: 15px 16px; }
+        .contact-card { margin: 16px; }
+        .stats-container { grid-template-columns: 1fr; }
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1 class="title">⚡ Fast Multi Sender (CELO)</h1>
+        <p class="subtitle">High Speed Batch Transfer Tool</p>
+    </div>
+
+    <!-- Security Notice -->
+    <div class="alert alert-security">
+        <span>⚠️</span>
+        <div>
+            <strong>Security Notice</strong><br>
+            All operations are performed client-side. Private keys never leave your device.
+        </div>
+    </div>
+
+    <!-- Setup Info -->
+    <div class="alert alert-setup">
+        <span>📋</span>
+        <div>
+            <strong>Setup Required</strong><br>
+            Ensure you have enough CELO for Gas + Amount.
+        </div>
+    </div>
+
+    <div class="form-section">
+        <!-- Network -->
+        <div class="form-group">
+            <label class="form-label">Select Network</label>
+            <select id="networkSelect">
+                <option value="https://forno.celo.org">✅ Celo Mainnet (Standard)</option>
+                <option value="https://celo.drpc.org">🚀 Celo Mainnet (Fast RPC)</option>
+                <option value="https://alfajores-forno.celo-testnet.org">🧪 Alfajores Testnet</option>
+            </select>
+        </div>
+
+        <!-- Sender Key -->
+        <div class="form-group">
+            <label class="form-label">Sender Wallet Private Key</label>
+            <div class="input-row">
+                <input type="password" id="privateKey" placeholder="0xYourPrivateKey..." oninput="checkBalance()">
+                <button class="btn btn-warning" onclick="useMasterKey()">👑 Master</button>
+            </div>
+            <div style="margin-top: 5px; display: flex; justify-content: space-between; align-items: center;">
+                <small style="color: var(--text-light)">Wallet that will send funds</small>
+                <span id="balanceDisplay" class="balance-badge hidden">Balance: 0 CELO</span>
+            </div>
+        </div>
+
+        <!-- Recipients -->
+        <div class="form-group">
+            <label class="form-label">Recipient Addresses (one per line)</label>
+            <textarea id="recipients" placeholder="0xAddress1&#10;0xAddress2&#10;0xAddress3"></textarea>
+            <div class="action-row" style="margin-top: 8px;">
+                <button class="btn btn-secondary" onclick="formatAddresses()">✨ Format</button>
+                <button class="btn btn-secondary" onclick="clearRecipients()">🗑️ Clear</button>
+            </div>
+            <small id="addrCount" style="color: var(--text-light)">0 addresses found</small>
+        </div>
+
+        <!-- Amount -->
+        <div class="form-group">
+            <label class="form-label">Amount per Address (CELO)</label>
+            <input type="number" id="amount" value="0.1" step="0.01" oninput="calculateTotal()">
+            <div style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 13px;">
+                <span>Total Cost:</span>
+                <strong id="totalCost" style="color: var(--primary)">0 CELO</strong>
+            </div>
+        </div>
+
+        <!-- Send Button -->
+        <button class="btn btn-primary" onclick="startSending()">🚀 Start Fast Send</button>
+    </div>
+
+    <!-- Live Logs Section -->
+    <div id="logsSection" class="form-section hidden" style="padding-top: 0;">
+        <h3 style="margin-bottom: 15px; font-size: 16px;">📊 Live Status</h3>
+        
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-val c-blue" id="statTotal">0</div>
+                <div class="stat-label">Total</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val c-green" id="statSuccess">0</div>
+                <div class="stat-label">Sent</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val c-red" id="statFailed">0</div>
+                <div class="stat-label">Failed</div>
+            </div>
+        </div>
+
+        <div class="log-box" id="logContainer">
+            <div style="text-align: center; color: #999; padding: 10px;">Ready to process...</div>
+        </div>
+    </div>
+
+    <!-- Contact -->
+    <div class="contact-card">
+        <div class="contact-title">📞 Contact Information</div>
+        <div class="contact-row"><span>Phone:</span> <span class="contact-val">01318452724</span></div>
+        <div class="contact-row"><span>Telegram:</span> <span class="contact-val">@hakim9050</span></div>
+        <div class="contact-row"><span>Facebook:</span> <span class="contact-val">hakim9050</span></div>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="overlay hidden">
+    <div class="spinner"></div>
+</div>
+
+<script>
+    let provider;
+    let wallet;
+    let isProcessing = false;
+
+    // Initialize Provider on Load
+    window.addEventListener('load', () => {
+        updateProvider();
+    });
+
+    document.getElementById('networkSelect').addEventListener('change', updateProvider);
+
+    function updateProvider() {
+        const rpc = document.getElementById('networkSelect').value;
+        provider = new ethers.providers.JsonRpcProvider(rpc);
+        checkBalance(); 
+    }
+
+    function useMasterKey() {
+        const key = prompt("Enter Master Private Key:");
+        if(key) {
+            document.getElementById('privateKey').value = key;
+            checkBalance();
+        }
+    }
+
+    async function checkBalance() {
+        const pk = document.getElementById('privateKey').value.trim();
+        const badge = document.getElementById('balanceDisplay');
+        
+        if (!pk || pk.length < 10) {
+            badge.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const tempWallet = new ethers.Wallet(pk, provider);
+            const bal = await provider.getBalance(tempWallet.address);
+            const ethBal = parseFloat(ethers.utils.formatEther(bal)).toFixed(4);
+            
+            badge.innerText = `Balance: ${ethBal} CELO`;
+            badge.classList.remove('hidden');
+        } catch (e) {
+            badge.innerText = "Invalid Key";
+            badge.style.color = "red";
+            badge.style.background = "#fee2e2";
+            badge.classList.remove('hidden');
+        }
+    }
+
+    function formatAddresses() {
+        const raw = document.getElementById('recipients').value;
+        const cleaned = raw.split('\n')
+            .map(l => l.trim())
+            .filter(l => l.startsWith('0x') && l.length === 42)
+            .join('\n');
+        
+        document.getElementById('recipients').value = cleaned;
+        calculateTotal();
+    }
+
+    function clearRecipients() {
+        document.getElementById('recipients').value = '';
+        calculateTotal();
+    }
+
+    function calculateTotal() {
+        const addrs = document.getElementById('recipients').value.split('\n').filter(l => l.trim().length > 0);
+        const amount = parseFloat(document.getElementById('amount').value) || 0;
+        
+        document.getElementById('addrCount').innerText = `${addrs.length} valid addresses found`;
+        document.getElementById('totalCost').innerText = `${(addrs.length * amount).toFixed(4)} CELO`;
+        
+        return { count: addrs.length, amount: amount };
+    }
+
+    async function startSending() {
+        if (isProcessing) return;
+
+        const pk = document.getElementById('privateKey').value.trim();
+        if (!pk) { alert("Please enter Sender Private Key"); return; }
+
+        const recipientsRaw = document.getElementById('recipients').value;
+        const recipients = recipientsRaw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        
+        if (recipients.length === 0) { alert("Please enter recipient addresses"); return; }
+        if (recipients.length > 200) { alert("Maximum 200 addresses allowed for safety."); return; }
+
+        const amountPerAddr = document.getElementById('amount').value;
+        if (!amountPerAddr || amountPerAddr <= 0) { alert("Invalid amount"); return; }
+
+        const confirmMsg = `Send ${amountPerAddr} CELO to ${recipients.length} addresses?\n\nTotal Cost: ${(recipients.length * amountPerAddr).toFixed(4)} CELO + Gas Fees.\n\nProceed?`;
+        if (!confirm(confirmMsg)) return;
+
+        // Start Process
+        isProcessing = true;
+        document.getElementById('logsSection').classList.remove('hidden');
+        document.getElementById('logContainer').innerHTML = '';
+        document.getElementById('statTotal').innerText = recipients.length;
+        document.getElementById('statSuccess').innerText = 0;
+        document.getElementById('statFailed').innerText = 0;
+        
+        showLoading(true);
+
+        try {
+            wallet = new ethers.Wallet(pk, provider);
+            
+            // Get starting nonce manually for speed
+            let currentNonce = await provider.getTransactionCount(wallet.address, "pending");
+            
+            let successCount = 0;
+            let failCount = 0;
+
+            for (let i = 0; i < recipients.length; i++) {
+                const addr = recipients[i];
+                const logDiv = document.createElement('div');
+                logDiv.className = 'log-item';
+                logDiv.innerHTML = `<span>${i+1}. ${addr.substring(0,10)}...${addr.substring(38)}</span> <span>⏳ Sending...</span>`;
+                document.getElementById('logContainer').prepend(logDiv);
+
+                try {
+                    // Send transaction WITHOUT waiting for confirmation (Fire & Forget style for speed)
+                    const tx = await wallet.sendTransaction({
+                        to: addr,
+                        value: ethers.utils.parseEther(amountPerAddr.toString()),
+                        gasLimit: 21000, // Standard transfer gas
+                        nonce: currentNonce++ // Increment nonce manually
+                    });
+                    
+                    logDiv.innerHTML = `<span>${i+1}. ${addr.substring(0,10)}...</span> <span class="log-success">✅ Sent (${tx.hash.substr(0,6)}...)</span>`;
+                    
+                    successCount++;
+                    document.getElementById('statSuccess').innerText = successCount;
+                    
+                    // Very small delay just to prevent browser freezing, but no network wait
+                    await new Promise(r => setTimeout(r, 50)); 
+
+                } catch (err) {
+                    console.error(err);
+                    logDiv.innerHTML = `<span>${i+1}. ${addr.substring(0,10)}...</span> <span class="log-fail">❌ Failed</span>`;
+                    failCount++;
+                    document.getElementById('statFailed').innerText = failCount;
+                    
+                    // If error happens, refresh nonce from network to be safe
+                    try {
+                        currentNonce = await provider.getTransactionCount(wallet.address, "pending");
+                    } catch(e) {}
+                }
+            }
+
+            alert(`Process Completed!\nSuccess: ${successCount}\nFailed: ${failCount}\n\nNote: Transactions are sent. Check blockchain explorer for final status.`);
+
+        } catch (error) {
+            alert("Critical Error: " + error.message);
+        } finally {
+            isProcessing = false;
+            showLoading(false);
+        }
+    }
+
+    function showLoading(show) {
+        const overlay = document.getElementById('loadingOverlay');
+        if (show) overlay.classList.remove('hidden');
+        else overlay.classList.add('hidden');
+    }
+</script>
+
+</body>
+</html>

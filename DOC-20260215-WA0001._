@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batch Token Collection (Real Transfer)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Ethers.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #888888; }
+        .app-container { max-width: 480px; margin: 0 auto; background-color: #ffffff; min-height: 100vh; position: relative; padding-bottom: 80px; }
+        .input-label { display: block; font-weight: 600; color: #1f2937; margin-bottom: 6px; font-size: 14px; }
+        .form-control { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; outline: none; transition: border-color 0.2s; }
+        .form-control:focus { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2); }
+        textarea.form-control { font-family: monospace; font-size: 13px; color: #6b7280; }
+        
+        textarea::-webkit-scrollbar { width: 8px; }
+        textarea::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 4px; }
+        
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #ffffff;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .progress-container {
+            background-color: #e5e7eb;
+            border-radius: 9999px;
+            height: 8px;
+            width: 100%;
+            overflow: hidden;
+            margin-top: 10px;
+            display: none;
+        }
+        .progress-bar {
+            background: linear-gradient(90deg, #6366f1, #8b5cf6);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+<div class="app-container shadow-2xl">
+    
+    <div class="p-6">
+        <!-- Header -->
+        <div class="flex justify-between items-start mb-4">
+            <div>
+                <h1 class="text-4xl font-bold text-indigo-500 leading-tight">Batch Token<br>Collection</h1>
+                <p class="text-gray-600 font-medium mt-3 text-sm flex items-start gap-2">
+                    <span>💰</span> Transfer G$ or USDC tokens from multiple wallets to one destination
+                </p>
+            </div>
+            <button class="bg-white border border-gray-200 shadow-sm rounded-lg p-3 hover:bg-gray-50">
+                <i class="fas fa-ellipsis-v text-gray-600"></i>
+            </button>
+        </div>
+
+        <!-- Security Notice -->
+        <div class="bg-yellow-50 border-l-4 border-red-500 rounded-r-lg p-4 mb-6 shadow-sm">
+            <h3 class="font-bold text-yellow-800 text-sm flex items-center gap-2">
+                <i class="fas fa-exclamation-triangle text-yellow-600"></i> Security Notice
+            </h3>
+            <p class="text-sm text-yellow-700 mt-1 leading-snug">All operations are performed client-side in your browser. Private keys never leave your device.</p>
+        </div>
+
+        <!-- Form Elements -->
+        <div class="space-y-5">
+            
+            <!-- Network Select (UPDATED) -->
+            <div>
+                <label class="input-label">Select Network:</label>
+                <div class="relative">
+                    <select id="networkSelect" class="form-control appearance-none bg-gray-50 text-gray-800 font-medium pl-3" onchange="updateNetworkDetails()">
+                        <option value="celo">✅ Celo Mainnet (Recommended)</option>
+                        <option value="xdc">✅ XDC (XinFin) Network</option>
+                        <option value="fuse">🔥 Fuse Network</option>
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-3 top-3.5 text-gray-400 text-xs pointer-events-none"></i>
+                </div>
+            </div>
+
+            <!-- Token Type -->
+            <div>
+                <label class="input-label flex items-center gap-2">
+                    <i class="fas fa-coins text-yellow-400"></i> Select Token Type:
+                </label>
+                <div class="relative">
+                    <select id="tokenType" class="form-control appearance-none pl-3" onchange="updateTokenDetails()">
+                        <option value="gs">💵 G$ Token (GoodDollar)</option>
+                        <option value="usdc">💵 USDC Token</option>
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-3 top-3.5 text-gray-400 text-xs pointer-events-none"></i>
+                </div>
+                <p class="text-[13px] text-gray-500 mt-1">Select token type to auto-fill the contract address</p>
+            </div>
+
+            <!-- RPC URL -->
+            <div>
+                <label class="input-label">RPC URL:</label>
+                <input type="text" id="rpcUrl" class="form-control bg-gray-50" value="https://forno.celo.org" readonly>
+            </div>
+
+            <!-- Contract Address -->
+            <div>
+                <label id="contractLabel" class="input-label">G$ Token Contract Address:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="contractAddress" class="form-control" value="0x62B8B11039FcfE5aB0C56E502b1C372A3d2a9c7A">
+                    <button type="button" onclick="updateTokenDetails()" class="bg-orange-500 hover:bg-orange-600 text-white font-bold rounded px-4 transition flex items-center gap-1">
+                        <i class="fas fa-sync-alt text-xs"></i> Auto
+                    </button>
+                </div>
+                <div class="text-[12px] text-gray-500 mt-2 leading-tight">
+                    <span class="font-bold text-gray-700">Celo:</span><br>
+                    0x62B8B11039FcfE5aB0C56E502b1C372A3d2a9c7A<br>
+                    <span class="font-bold text-gray-700 mt-1 block">XDC:</span>
+                    0xEC2136843a983885AebF2feB3931F73A8eBEe50c
+                </div>
+            </div>
+
+            <!-- Destination Wallet -->
+            <div>
+                <label class="input-label leading-tight">Destination Wallet Address (where to collect all G$):</label>
+                <div class="flex gap-2">
+                    <input type="text" id="destWallet" class="form-control" placeholder="0xYourDestinationWallet">
+                    <button type="button" onclick="useMasterWallet()" class="bg-orange-500 hover:bg-orange-600 text-white rounded px-3 py-1 text-center leading-tight whitespace-nowrap transition">
+                        <span class="font-bold text-sm"><i class="fas fa-crown text-yellow-300"></i> Use Master</span><br>
+                        <span class="text-[9px] font-bold uppercase tracking-wide">(Recommended)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Batch Size -->
+            <div>
+                <label class="input-label">Batch Size (concurrent wallets, 1-100):</label>
+                <input type="number" id="batchSize" class="form-control" value="10" min="1" max="100">
+                <p class="text-[13px] text-gray-500 mt-1">Default: 10 (Avoids RPC rate limits)</p>
+            </div>
+
+            <!-- Private Keys -->
+            <div>
+                <label class="input-label">Private Keys (one per line):</label>
+                <textarea id="privateKeys" class="form-control" rows="6" placeholder="0xYourPrivateKey1&#10;0xYourPrivateKey2&#10;0xYourPrivateKey3&#10;..."></textarea>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="pt-2 flex flex-col gap-3">
+                <button type="button" onclick="validateAndClean()" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 px-4 rounded self-start flex items-center gap-2 transition">
+                    <i class="fas fa-search"></i> Validate & Clean
+                </button>
+
+                <button type="button" id="btnCheckBalance" onclick="checkRealBalance()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded flex justify-center items-center gap-2 transition w-full shadow-md">
+                    <i class="fas fa-sack-dollar"></i> Check G$ Balance (Real)
+                </button>
+
+                <button type="button" id="btnStartCollection" onclick="startRealCollection()" class="bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-bold py-3.5 rounded transition w-full shadow-lg shadow-indigo-200 relative overflow-hidden">
+                    <span id="btnStartText">Start Token Collection</span>
+                </button>
+                
+                <!-- Progress Bar -->
+                <div id="progressContainer" class="progress-container">
+                    <div id="progressBar" class="progress-bar"></div>
+                </div>
+                <div id="statusText" class="text-xs text-center text-gray-500 mt-1 hidden"></div>
+            </div>
+            
+            <!-- Contact Info -->
+            <div class="mt-8 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl p-5 text-white shadow-lg">
+                <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+                    <i class="fas fa-phone-alt opacity-80"></i> Contact Information
+                </h3>
+                <div class="grid grid-cols-[100px_1fr] gap-y-3 text-sm">
+                    <span class="font-bold opacity-90">Phone:</span>
+                    <span class="tracking-wide">01318452724</span>
+                    <span class="font-bold opacity-90">Facebook:</span>
+                    <a href="#" class="hover:underline break-all">facebook.com/hakim9050</a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Floating Chat Button -->
+    <button class="fixed bottom-6 right-[calc(50%-220px)] md:right-10 bg-gradient-to-tr from-indigo-600 to-purple-600 text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center hover:scale-110 transition-transform z-50">
+        <i class="fas fa-comment-dots text-2xl"></i>
+    </button>
+    
+</div>
+
+<script>
+    // Network Configuration (RPC URLs and Token Contracts)
+    const networkConfig = {
+        celo: {
+            rpc: "https://forno.celo.org",
+            gs: "0x62B8B11039FcfE5aB0C56E502b1C372A3d2a9c7A",
+            usdc: "0xef4229c8c3250C675F21BCefa42f58EfbfF6c02b"
+        },
+        xdc: {
+            rpc: "https://erpc.xdcrpc.com",
+            gs: "0xEC2136843a983885AebF2feB3931F73A8eBEe50c",
+            usdc: "" // Add XDC USDC contract here if needed
+        },
+        fuse: {
+            rpc: "https://rpc.fuse.io",
+            gs: "0x495d133B938596C9984d462F007B676bDc57eCEB", // Original Fuse G$
+            usdc: "0x620fd5fa44BE6af63715Ef4E65DDFA0387aD13F5" // Fuse USDC
+        }
+    };
+    
+    // ERC20 ABI
+    const ERC20_ABI = [
+        "function balanceOf(address owner) view returns (uint256)",
+        "function decimals() view returns (uint8)",
+        "function transfer(address to, uint256 amount) returns (bool)"
+    ];
+
+    // Function to update RPC and Contract based on selected network
+    function updateNetworkDetails() {
+        const network = document.getElementById('networkSelect').value;
+        const tokenType = document.getElementById('tokenType').value;
+        
+        // Update RPC
+        document.getElementById('rpcUrl').value = networkConfig[network].rpc;
+        
+        // Update Contract
+        if (tokenType === 'gs') {
+            document.getElementById('contractAddress').value = networkConfig[network].gs;
+        } else if (tokenType === 'usdc' && networkConfig[network].usdc !== "") {
+            document.getElementById('contractAddress').value = networkConfig[network].usdc;
+        } else {
+            document.getElementById('contractAddress').value = ""; // Clear if unknown
+        }
+    }
+
+    // Function to handle Token Type dropdown changes
+    function updateTokenDetails() {
+        updateNetworkDetails(); // Call network update to refresh address
+        
+        const type = document.getElementById('tokenType').value;
+        const label = document.getElementById('contractLabel');
+
+        if(type === 'gs') {
+            label.innerText = "G$ Token Contract Address:";
+        } else {
+            label.innerText = "USDC Token Contract Address:";
+        }
+    }
+
+    function useMasterWallet() {
+        document.getElementById('destWallet').value = ""; 
+        alert("Please paste your real Destination Wallet Address.");
+    }
+
+    function validateAndClean() {
+        const textarea = document.getElementById('privateKeys');
+        let keys = textarea.value.split('\n');
+        
+        let validKeys = keys.map(key => key.trim()).filter(key => key.startsWith('0x') && key.length === 66);
+        textarea.value = validKeys.join('\n');
+        
+        if (validKeys.length > 0) {
+            alert(`✅ Found ${validKeys.length} valid private keys!`);
+        } else {
+            alert("❌ No valid private keys found. Keys must start with 0x and be 66 characters long.");
+        }
+    }
+
+    // --- REAL BALANCE CHECK ---
+    async function checkRealBalance() {
+        const privateKeys = document.getElementById('privateKeys').value.trim();
+        const contractAddress = document.getElementById('contractAddress').value.trim();
+        const rpcUrl = document.getElementById('rpcUrl').value;
+        const selectedNet = document.getElementById('networkSelect').options[document.getElementById('networkSelect').selectedIndex].text;
+        
+        if(!privateKeys) { alert("Please enter Private Keys first!"); return; }
+        if(!contractAddress) { alert("Contract address is missing for this token/network!"); return; }
+
+        const keys = privateKeys.split('\n').filter(k => k.trim().startsWith('0x') && k.length === 66);
+        if(keys.length === 0) { alert("Invalid Private Keys! Please validate first."); return; }
+
+        const btn = document.getElementById('btnCheckBalance');
+        const originalText = btn.innerHTML;
+        const statusText = document.getElementById('statusText');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        
+        btn.disabled = true;
+        btn.innerHTML = '<div class="loader" style="border-top-color: white; width: 16px; height: 16px;"></div> Checking...';
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        progressContainer.style.display = 'block';
+        statusText.classList.remove('hidden');
+
+        try {
+            const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
+            const tokenContract = new ethers.Contract(contractAddress, ERC20_ABI, provider);
+            
+            let totalBalance = 0;
+            let processed = 0;
+
+            for (const key of keys) {
+                try {
+                    const wallet = new ethers.Wallet(key);
+                    const rawBalance = await tokenContract.balanceOf(wallet.address);
+                    const formattedBalance = parseFloat(ethers.utils.formatUnits(rawBalance, 18)); // Assuming 18 decimals
+                    totalBalance += formattedBalance;
+                    
+                    processed++;
+                    progressBar.style.width = ((processed / keys.length) * 100) + '%';
+                    statusText.textContent = `Checking ${processed}/${keys.length}...`;
+                } catch (err) { console.error(err); }
+            }
+
+            alert(`✅ Balance Check Complete!\n\n🔹 Total Wallets: ${processed}\n💰 Total Balance: ${totalBalance.toFixed(2)} Tokens\n🌐 Network: ${selectedNet.replace('✅', '').replace('🔥', '').trim()}`);
+        } catch (error) {
+            alert("⚠️ Error connecting to Network. Check RPC URL.");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            progressContainer.style.display = 'none';
+            statusText.classList.add('hidden');
+        }
+    }
+
+    // --- REAL TRANSFER FUNCTION ---
+    async function startRealCollection() {
+        const destWallet = document.getElementById('destWallet').value.trim();
+        const privateKeys = document.getElementById('privateKeys').value.trim();
+        const contractAddress = document.getElementById('contractAddress').value.trim();
+        const rpcUrl = document.getElementById('rpcUrl').value;
+        const batchSizeStr = document.getElementById('batchSize').value;
+        const batchSize = parseInt(batchSizeStr) || 10;
+        
+        if(!destWallet || !ethers.utils.isAddress(destWallet)) {
+            alert("❌ Please enter a valid Destination Wallet Address!");
+            return;
+        }
+        if(!contractAddress) { alert("Contract address is missing!"); return; }
+
+        const keys = privateKeys.split('\n').filter(k => k.trim().startsWith('0x') && k.length === 66);
+        if(keys.length === 0) {
+            alert("❌ No valid private keys found!");
+            return;
+        }
+
+        if(!confirm(`⚠️ REAL TRANSACTION WARNING ⚠️\n\nYou are about to send ALL tokens from ${keys.length} wallets to:\n${destWallet}\n\nNote: Source wallets MUST have native coin (CELO/XDC/FUSE) to pay gas fees. Proceed?`)) {
+            return;
+        }
+
+        const btn = document.getElementById('btnStartCollection');
+        const btnText = document.getElementById('btnStartText');
+        const statusText = document.getElementById('statusText');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        
+        btn.disabled = true;
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        btnText.innerHTML = '<div class="loader" style="border-top-color: white;"></div> Processing TXs...';
+        progressContainer.style.display = 'block';
+        statusText.classList.remove('hidden');
+        
+        try {
+            const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
+            
+            let successCount = 0;
+            let failCount = 0;
+            let zeroBalanceCount = 0;
+            let totalTransferred = ethers.BigNumber.from(0);
+
+            for (let i = 0; i < keys.length; i += batchSize) {
+                const batch = keys.slice(i, i + batchSize);
+                
+                const batchPromises = batch.map(async (key) => {
+                    try {
+                        const wallet = new ethers.Wallet(key, provider);
+                        const tokenContract = new ethers.Contract(contractAddress, ERC20_ABI, wallet);
+                        
+                        const balance = await tokenContract.balanceOf(wallet.address);
+                        
+                        if (balance.gt(0)) {
+                            const tx = await tokenContract.transfer(destWallet, balance);
+                            await tx.wait(1); 
+                            
+                            totalTransferred = totalTransferred.add(balance);
+                            successCount++;
+                        } else {
+                            zeroBalanceCount++;
+                        }
+                    } catch (err) {
+                        console.error("Tx Failed:", err);
+                        failCount++;
+                    }
+                });
+
+                await Promise.all(batchPromises);
+                
+                const processed = Math.min(i + batchSize, keys.length);
+                const percent = (processed / keys.length) * 100;
+                progressBar.style.width = percent + '%';
+                statusText.textContent = `Processing: ${processed}/${keys.length} | Success: ${successCount} | Failed: ${failCount}`;
+            }
+
+            const finalAmount = parseFloat(ethers.utils.formatUnits(totalTransferred, 18)).toFixed(2);
+            
+            alert(`🎉 Collection Process Finished!\n\n✅ Successful Transfers: ${successCount}\n⚠️ Failed Transfers: ${failCount} (Usually means no gas fee)\n📭 Zero Balance Wallets: ${zeroBalanceCount}\n\n💰 Total Sent: ${finalAmount} Tokens`);
+
+        } catch (error) {
+            console.error(error);
+            alert("An unexpected error occurred. Check console for details.");
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            btnText.textContent = 'Start Token Collection';
+            progressContainer.style.display = 'none';
+            statusText.classList.add('hidden');
+            progressBar.style.width = '0%';
+        }
+    }
+</script>
+
+</body>
+</html>
